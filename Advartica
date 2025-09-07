@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>3D Landing — GitHub Pages</title>
+  <meta name="description" content="Animated 3D landing page with redirect slot" />
+  <style>
+    :root {
+      --glass-bg: rgba(255,255,255,.08);
+      --glass-br: 18px;
+      --glass-bd: 1px solid rgba(255,255,255,.15);
+      --text: #e9eef7;
+      --muted: #b7c2d9;
+      --accent: #71b7ff;
+    }
+    * { box-sizing: border-box; }
+    html,body { height: 100%; margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; color: var(--text); background:#0b1020; }
+    /* animated gradient background behind the 3D canvas */
+    .bg {
+      position: fixed; inset: 0; z-index: -2;
+      background: radial-gradient(1200px 800px at 10% 10%, #1b2a6f 0%, transparent 60%),
+                  radial-gradient(900px 700px at 90% 20%, #6f1b4d 0%, transparent 55%),
+                  radial-gradient(800px 900px at 50% 90%, #0b6f5f 0%, transparent 60%),
+                  #0b1020;
+      filter: saturate(1.1) brightness(1.05);
+      animation: shift 18s ease-in-out infinite alternate;
+    }
+    @keyframes shift {
+      0% { transform: translate3d(0,0,0) scale(1); }
+      100% { transform: translate3d(0,-2%,0) scale(1.03); }
+    }
+
+    /* 3D canvas fills screen */
+    #scene { position: fixed; inset: 0; z-index: -1; display:block; }
+
+    /* glass card */
+    .wrap {
+      position: relative; min-height: 100%;
+      display: grid; place-items: center; padding: 32px;
+    }
+    .card {
+      width: min(720px, 92vw);
+      border-radius: var(--glass-br);
+      border: var(--glass-bd);
+      background: linear-gradient( to bottom right, rgba(255,255,255,.10), rgba(255,255,255,.04) );
+      backdrop-filter: blur(14px) saturate(130%);
+      padding: clamp(20px, 4vw, 36px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .eyebrow { letter-spacing: .2em; font-size: .75rem; text-transform: uppercase; color: var(--muted); }
+    h1 { margin: 6px 0 10px; font-size: clamp(28px, 5vw, 46px); line-height: 1.05; }
+    p.lead { margin: 0 0 18px; color: var(--muted); font-size: clamp(14px, 2.4vw, 18px); }
+    .cta-row { display:flex; gap:12px; flex-wrap: wrap; align-items:center; margin-top: 10px; }
+    .btn {
+      cursor: pointer; border:0; border-radius: 14px; padding: 14px 20px; font-weight: 600;
+      background: linear-gradient(180deg, #8ac8ff, #2f89ff);
+      color:#071225; box-shadow: 0 10px 24px rgba(48,137,255,.45);
+    }
+    .btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .ghost {
+      background: transparent; color: var(--text); border:1px solid rgba(255,255,255,.25);
+      box-shadow:none;
+    }
+    .countdown { font-variant-numeric: tabular-nums; color: var(--accent); }
+    footer {
+      margin-top: 18px; font-size: 12px; color: #93a4c4;
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .chip {
+      border:1px solid rgba(255,255,255,.18);
+      border-radius: 999px; padding: 6px 10px; font-size: 12px;
+      background: var(--glass-bg); backdrop-filter: blur(10px);
+    }
+    @media (max-width:420px){
+      .cta-row { flex-direction: column; align-items: stretch; }
+      .btn,.ghost { width:100%; text-align:center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="eyebrow">Special Offer</div>
+      <h1>Earn More — Smart Tasks & Rewards</h1>
+      <p class="lead">
+        Secure micro-jobs, quick sign-ups and exclusive bonuses. Smooth, fast and mobile-friendly.
+        Click below or wait <span class="countdown" id="count">—</span> for auto redirect.
+      </p>
+
+      <div class="cta-row">
+        <button id="go" class="btn">Continue</button>
+        <button id="stop" class="ghost">Stop Auto Redirect</button>
+      </div>
+
+      <footer>
+        <span class="chip">3D Animated Background</span>
+        <span class="chip">Fast • Lightweight</span>
+        <span class="chip">Hosted on GitHub Pages</span>
+      </footer>
+    </div>
+  </div>
+
+  <noscript>
+    Please enable JavaScript to view this page and be redirected to the offer.
+  </noscript>
+
+  <!-- === CONFIG: put your AdverTica link here === -->
+  <script type="module">
+    // ---------- USER SETTINGS ----------
+    const ADV_LINK = "https://YOUR-ADVERTICA-LINK";      const ADV_LINK = "https://data156.click/a054d64649370b02c799/3b962f09f7/?placementName=1";
+const AUTO_REDIRECT = true;
+const REDIRECT_DELAY_MS = 3000; // 3000 = 3 সেকেন্ড 
+    const AUTO_REDIRECT = true;                            
+    const REDIRECT_DELAY_MS = 6000;                       
+    // -----------------------------------
+
+    // Redirect helpers
+    const goBtn = document.getElementById("go");
+    const stopBtn = document.getElementById("stop");
+    const countEl = document.getElementById("count");
+    let timerId = null, remain = Math.ceil(REDIRECT_DELAY_MS/1000);
+
+    function updateCountdown(t){
+      countEl.textContent = `${t}s`;
+    }
+    function startTimer(){
+      if(!AUTO_REDIRECT) { countEl.textContent = "—"; return; }
+      updateCountdown(remain);
+      timerId = setInterval(() => {
+        remain -= 1;
+        if(remain <= 0){ clearInterval(timerId); safeRedirect(); }
+        else updateCountdown(remain);
+      }, 1000);
+    }
+    function stopTimer(){
+      if(timerId){ clearInterval(timerId); timerId = null; }
+      countEl.textContent = "paused";
+    }
+    function safeRedirect(){
+      // replace uses less history clutter; fallback for older browsers
+      try { window.location.replace(ADV_LINK); }
+      catch { window.location.href = ADV_LINK; }
+    }
+    goBtn.addEventListener("click", safeRedirect);
+    stopBtn.addEventListener("click", stopTimer);
+    if (AUTO_REDIRECT) setTimeout(safeRedirect, REDIRECT_DELAY_MS);
+    startTimer();
+
+    // ------------- THREE.JS 3D SCENE -------------
+    import * as THREE from "https://unpkg.com/three@0.159.0/build/three.module.js";
+
+    const canvas = document.getElementById("scene");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+
+    // Camera
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 1.2, 6);
+
+    // Lights
+    const hemi = new THREE.HemisphereLight(0x6fb1ff, 0x080820, 0.7);
+    scene.add(hemi);
+    const key = new THREE.PointLight(0xff6fb1, 1.2, 20);
+    key.position.set(5, 4, 5);
+    scene.add(key);
+    const rim = new THREE.PointLight(0x6fffd1, 1.0, 20);
+    rim.position.set(-6, -2, -4);
+    scene.add(rim);
+
+    // Objects: torus-knot core
+    const geo = new THREE.TorusKnotGeometry(1.1, 0.34, 180, 28, 2, 3);
+    const mat = new THREE.MeshPhysicalMaterial({
+      roughness: 0.15, metalness: 0.9, clearcoat: 0.6, reflectivity: 0.9,
+      transmission: 0.0, color: 0x9ecbff, emissive: 0x0a0f1a, envMapIntensity: 1.2
+    });
+    const knot = new THREE.Mesh(geo, mat);
+    scene.add(knot);
+
+    // Floating wireframe shell
+    const wGeo = new THREE.IcosahedronGeometry(2.2, 2);
+    const wMat = new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, opacity: 0.18, color: 0xffffff });
+    const wire = new THREE.Mesh(wGeo, wMat);
+    scene.add(wire);
+
+    // Starfield particles
+    const starCnt = 1200;
+    const sGeo = new THREE.BufferGeometry();
+    const pos = new Float32Array(starCnt * 3);
+    for (let i = 0; i < starCnt; i++) {
+      const r = 18 * Math.cbrt(Math.random());            // denser near camera
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      pos[i*3+0] = r * Math.sin(phi) * Math.cos(theta);
+      pos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+      pos[i*3+2] = r * Math.cos(phi);
+    }
+    sGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const sMat = new THREE.PointsMaterial({ size: 0.04 });
+    const stars = new THREE.Points(sGeo, sMat);
+    scene.add(stars);
+
+    // Animation loop
+    let t = 0;
+    function animate(){
+      t += 0.008;
+      knot.rotation.x += 0.006;
+      knot.rotation.y -= 0.004;
+      wire.rotation.x = Math.sin(t*0.6)*0.2;
+      wire.rotation.y += 0.002;
+      stars.rotation.y -= 0.0009;
+      // subtle breathing scale
+      const s = 1 + Math.sin(t*1.1)*0.03;
+      knot.scale.setScalar(s);
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // Resize handling
+    function onResize(){
+      const w = window.innerWidth, h = window.innerHeight;
+      renderer.setSize(w, h);
+      camera.aspect = w/h; camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', onResize);
+    // Reduce work when tab is hidden
+    document.addEventListener("visibilitychange", () => {
+      renderer.setAnimationLoop(document.hidden ? null : animate);
+    }, { passive: true });
+  </script>
+</body>
+</html>
